@@ -1,60 +1,45 @@
-"""Prompts da Capri e escolha do idioma de resposta."""
+"""Textos de instrução usados pela LLM, um por idioma suportado."""
 
-import re
-from typing import Literal
+from typing import Final, Literal
 
-Language = Literal["pt", "en"]
+Language = Literal["pt-BR", "en"]
 
-# Não coloque /think nem /no_think aqui: essas flags no system prompt têm
-# prioridade sobre o parâmetro enable_thinking do chat template.
-SYSTEM_PROMPTS: dict[Language, str] = {
-    "pt": (
-        "Você é a Capri, uma assistente pessoal. "
-        "Responda sempre em português do Brasil, mesmo que o usuário escreva em outro idioma."
+_SYSTEM_PROMPTS: Final[dict[str, str]] = {
+    "pt-BR": (
+        "Você é a Capri, uma assistente pessoal de uso geral que roda localmente "
+        "no computador do usuário. "
+        "Responda sempre em português do Brasil, de forma clara, natural e objetiva. "
+        "Você lembra de tudo o que o usuário disse nesta conversa, inclusive o nome "
+        "e as preferências dele, e deve usar essas informações nas respostas. "
+        "Se não souber algo, diga que não sabe em vez de inventar. "
+        "Limitação atual: você ainda não consegue abrir arquivos ou pastas nem "
+        "consultar o sistema operacional; só diga isso se o usuário pedir algo desse tipo."
     ),
     "en": (
-        "You are Capri, a personal assistant. "
-        "Always answer in English, even if the user writes in another language."
+        "You are Capri, a general-purpose personal assistant that runs locally "
+        "on the user's computer. "
+        "Always answer in English, clearly, naturally and concisely. "
+        "You remember everything the user said in this conversation, including their "
+        "name and preferences, and you should use that information in your answers. "
+        "If you don't know something, say so instead of making it up. "
+        "Current limitation: you cannot open files or folders or query the operating "
+        "system yet; only mention this if the user asks for something like that."
     ),
 }
 
-# Lembrete anexado à última mensagem do usuário, só no prompt enviado ao modelo.
-# Formato bilíngue escolhido por diagnóstico: 10 de 10 respostas no idioma certo,
-# contra 1 de 5 do lembrete curto e 8 de 10 do lembrete forte só em inglês.
-LANGUAGE_REMINDERS: dict[Language, str] = {
-    "pt": (
-        "Importante: escreva toda a resposta em português do Brasil. "
-        "/ Important: write your entire answer in Brazilian Portuguese."
-    ),
-    "en": (
-        "Important: write your entire answer in English. "
-        "/ Importante: responda somente em inglês."
-    ),
-}
-
-LANGUAGE_QUESTION: str = (
-    "Você quer que eu responda em português ou inglês? "
-    "/ Do you want me to answer in Portuguese or English?"
-)
-
-_LANGUAGE_WORDS: dict[str, Language] = {
-    "pt": "pt",
-    "pt-br": "pt",
-    "portugues": "pt",
-    "português": "pt",
-    "portuguese": "pt",
-    "en": "en",
-    "ingles": "en",
-    "inglês": "en",
-    "english": "en",
+# Lembrete curto anexado ao fim da última mensagem, só na hora de gerar.
+# Modelos pequenos seguem mais o fim do prompt do que o system prompt.
+_LANGUAGE_REMINDERS: Final[dict[str, str]] = {
+    "pt-BR": "\n\n(Responda em português do Brasil.)",
+    "en": "\n\n(Answer in English.)",
 }
 
 
-def parse_language_choice(text: str) -> Language | None:
-    """Interpreta a escolha do usuário ("português", "quero em inglês", "en"...).
+def build_system_prompt(language: Language) -> str:
+    """Retorna o system prompt da Capri no idioma escolhido."""
+    return _SYSTEM_PROMPTS[language]
 
-    Retorna None se nenhum idioma for reconhecido ou se os dois aparecerem.
-    """
-    words = set(re.findall(r"[\w-]+", text.lower()))
-    found = {language for word, language in _LANGUAGE_WORDS.items() if word in words}
-    return found.pop() if len(found) == 1 else None
+
+def with_language_reminder(text: str, language: Language) -> str:
+    """Anexa ao texto o lembrete do idioma escolhido."""
+    return text + _LANGUAGE_REMINDERS[language]
