@@ -1,17 +1,29 @@
-"""Configurações gerais da Capri (valores fixos por enquanto)."""
+"""Configurações centralizadas do backend da Capri."""
 
-APP_NAME: str = "Capri"
-APP_VERSION: str = "0.1.0"
+from dataclasses import dataclass
+from typing import Final, Literal
 
-# Modelo de linguagem (validado na Fase 1: BF16 na GPU).
-MODEL_ID: str = "HuggingFaceTB/SmolLM3-3B"
-# Commit fixo do repositório do modelo, para ele não mudar sozinho quando sair versão nova.
-MODEL_REVISION: str = "a07cc9a04f16550a088caea529712d1d335b0ac1"
-MODEL_DEVICE: str = "cuda"
-MODEL_DTYPE: str = "bfloat16"
 
-# Geração (temperature e top_p recomendados no model card do SmolLM3).
-GENERATION_TEMPERATURE: float = 0.6
-GENERATION_TOP_P: float = 0.95
-MAX_NEW_TOKENS_THINKING: int = 2048
-MAX_NEW_TOKENS_NO_THINKING: int = 512
+@dataclass(frozen=True)
+class Settings:
+    """Valores de configuração da aplicação (somente leitura)."""
+
+    app_name: str = "Capri"
+    app_version: str = "0.4.0"
+
+    # LLM: carregamento
+    llm_model_id: str = "HuggingFaceTB/SmolLM3-3B"
+    llm_device: str = "cuda"
+    llm_dtype: Literal["bfloat16", "float16"] = "bfloat16"
+
+    # LLM: geração (temperature e top_p recomendados no model card do SmolLM3)
+    llm_temperature: float = 0.6
+    llm_top_p: float = 0.95
+    llm_max_new_tokens: int = 1024
+    llm_max_new_tokens_thinking: int = 2048
+
+    # LLM: contexto total (prompt + resposta). 4096 tokens ≈ 288 MiB de cache na GPU.
+    llm_max_context_tokens: int = 4096
+
+
+settings: Final[Settings] = Settings()
